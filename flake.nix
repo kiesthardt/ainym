@@ -15,25 +15,18 @@
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             # Go toolchain
-            go
-            gotools        # goimports, godoc, etc.
-            gopls          # Go language server
-            goenv          # Go version manager
+            go_1_26
+            gopls
+            gotools
+
 
             # JavaScript / TypeScript runtime
             bun            # All-in-one JS/TS runtime (replaces Node for most tasks)
             nodejs         # LTS Node.js (required by some tooling)
-            nodePackages.typescript
-            nodePackages.typescript-language-server
 
             # Node version management (nvm-compatible, nix-friendly)
-            fnm            # Fast Node Manager – drop-in nvm replacement
+            # fnm            # Fast Node Manager – drop-in nvm replacement
 
-            # General dev tools
-            git
-            direnv
-            jq
-            curl
           ];
 
           shellHook = ''
