@@ -17,22 +17,9 @@ type Options struct {
 	Logger *slog.Logger
 }
 
-// NewMux returns a handler with /health and /api (placeholder); no static UI.
+// NewMux returns a handler with /health and /api/v1 routes; no static UI.
 func NewMux() http.Handler {
-	inner := http.HandlerFunc(apiHandler)
-	return withCORS(inner)
-}
-
-func apiHandler(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/health" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		if r.Method == http.MethodGet {
-			_, _ = w.Write([]byte(`{"status":"ok"}`))
-		}
-		return
-	}
-	http.NotFound(w, r)
+	return withCORS(newAPIRouter())
 }
 
 // withCORS wraps h. When CORS_ALLOW_ORIGIN is set, responses include ACAO (and OPTIONS preflight for /api and /health).

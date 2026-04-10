@@ -21,6 +21,7 @@ build: ui-build build-go
 
 test:
 	cd backend && go test ./...
+	# cd ui && bun run test
 
 docker-build:
 	docker build -t ainym:api --target runtime .

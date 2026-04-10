@@ -7,6 +7,23 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 
 		<meta name="text-scale" content="scale" />
+		<script>
+			(function () {
+				try {
+					var k = 'ainym-theme';
+					var v = localStorage.getItem(k);
+					var pref =
+						v === 'light' || v === 'dark' || v === 'system' ? v : 'system';
+					var dark =
+						pref === 'system'
+							? window.matchMedia('(prefers-color-scheme: dark)').matches
+							: pref === 'dark';
+					document.documentElement.classList.toggle('dark', dark);
+				} catch (e) {
+					/* ignore */
+				}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 
