@@ -15,6 +15,7 @@ const (
 	ProviderOpenAI           ProviderKind = "openai"
 	ProviderOpenAICompatible ProviderKind = "openai_compatible"
 	ProviderAnthropic        ProviderKind = "anthropic"
+	ProviderPassthrough      ProviderKind = "passthrough"
 )
 
 const (
@@ -45,6 +46,8 @@ func (c *UpstreamConfig) Normalize() {
 	c.BaseURL = strings.TrimRight(c.BaseURL, "/")
 
 	switch c.Provider {
+	case ProviderPassthrough:
+		// No remote URL.
 	case ProviderOpenAI:
 		if c.BaseURL == "" {
 			c.BaseURL = "https://api.openai.com/v1"
@@ -63,7 +66,7 @@ func (c *UpstreamConfig) Normalize() {
 // Validate checks semantic constraints after Normalize.
 func (c *UpstreamConfig) Validate() error {
 	switch c.Provider {
-	case ProviderOpenAI, ProviderOpenAICompatible, ProviderAnthropic:
+	case ProviderOpenAI, ProviderOpenAICompatible, ProviderAnthropic, ProviderPassthrough:
 	default:
 		if c.Provider == "" {
 			return fmt.Errorf("%w: empty", ErrInvalidProvider)

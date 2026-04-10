@@ -1,10 +1,10 @@
 import { normalizePutBody, validatePutBody } from '../domain/validate';
-import type { UpstreamPutBody } from '../domain/types';
+import type { StagePutBody } from '../domain/types';
 import type { UpstreamGateway } from '../ports/upstreamGateway';
 
 export async function saveUpstreamSettings(
 	gateway: UpstreamGateway,
-	body: UpstreamPutBody
+	body: StagePutBody
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	const normalized = normalizePutBody(body);
 	const err = validatePutBody(normalized);

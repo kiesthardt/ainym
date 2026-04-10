@@ -40,7 +40,7 @@ func TestGetUpstreamDefault(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status %d", res.StatusCode)
 	}
-	var got upstreamResponse
+	var got stageResponse
 	if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestPutThenGetRoundTrip(t *testing.T) {
 	s := httptest.NewServer(newTestMux(svc))
 	t.Cleanup(s.Close)
 
-	put := upstreamPutRequest{
+	put := stagePutRequest{
 		Provider:       string(domain.ProviderOpenAICompatible),
 		BaseURL:        "https://example.com/v1",
 		TimeoutSeconds: 42,
@@ -108,7 +108,7 @@ func TestPutThenGetRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	var got upstreamResponse
+	var got stageResponse
 	if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
 		t.Fatal(err)
 	}

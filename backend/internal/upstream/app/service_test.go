@@ -10,27 +10,29 @@ import (
 )
 
 type fakeRepo struct {
-	cfg     domain.UpstreamConfig
+	cfg     domain.StageConfig
 	getErr  error
 	saveErr error
 }
 
-func (f *fakeRepo) Get(context.Context) (domain.UpstreamConfig, error) {
+func (f *fakeRepo) Get(context.Context) (domain.StageConfig, error) {
 	if f.getErr != nil {
-		return domain.UpstreamConfig{}, f.getErr
+		return domain.StageConfig{}, f.getErr
 	}
 	return f.cfg, nil
 }
 
-func (f *fakeRepo) Save(context.Context, domain.UpstreamConfig) error {
+func (f *fakeRepo) Save(context.Context, domain.StageConfig) error {
 	return f.saveErr
 }
 
 func TestSetConfigRejectsInvalidDomain(t *testing.T) {
 	svc := &Service{Repo: &fakeRepo{}}
-	bad := domain.UpstreamConfig{
-		Provider: "nope",
-		Timeout:  30 * time.Second,
+	bad := domain.StageConfig{
+		Conn: domain.UpstreamConfig{
+			Provider: "nope",
+			Timeout:  30 * time.Second,
+		},
 	}
 	bad.Normalize()
 	err := svc.SetConfig(context.Background(), bad)
@@ -41,7 +43,7 @@ func TestSetConfigRejectsInvalidDomain(t *testing.T) {
 
 func TestTestConnectionUsesProber(t *testing.T) {
 	called := false
-	repo := &fakeRepo{cfg: domain.DefaultConfig()}
+	repo := &fakeRepo{cfg: domain.DefaultExternalStage()}
 	svc := &Service{Repo: repo, Prober: proberFunc(func(ctx context.Context, cfg domain.UpstreamConfig) error {
 		called = true
 		return nil
@@ -64,7 +66,7 @@ func (f proberFunc) Probe(ctx context.Context, cfg domain.UpstreamConfig) error 
 func TestTestConnectionPropagatesProbeError(t *testing.T) {
 	want := errors.New("unreachable")
 	svc := &Service{
-		Repo:   &fakeRepo{cfg: domain.DefaultConfig()},
+		Repo:   &fakeRepo{cfg: domain.DefaultExternalStage()},
 		Prober: proberFunc(func(context.Context, domain.UpstreamConfig) error { return want }),
 	}
 	err := svc.TestConnection(context.Background())

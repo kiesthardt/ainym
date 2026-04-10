@@ -27,7 +27,9 @@ describe('saveUpstreamSettings', () => {
 				provider: 'openai',
 				baseUrl: 'https://api.openai.com/v1',
 				timeoutSeconds: 60,
-				apiKeySet: false
+				apiKeySet: false,
+				systemPrompt: '',
+				model: ''
 			})),
 			putConfig,
 			testConnection: vi.fn()

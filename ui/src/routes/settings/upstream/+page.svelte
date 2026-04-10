@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Heading, SelectField } from '$lib/ui';
+	import ApiKeyFieldset from '$lib/llm/ApiKeyFieldset.svelte';
+	import ConnectionFields from '$lib/llm/ConnectionFields.svelte';
+	import { Button, Heading } from '$lib/ui';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData | undefined } = $props();
@@ -12,16 +14,19 @@
 	let provider = $state('');
 	let baseUrl = $state('');
 	let timeoutSeconds = $state(60);
+	let systemPrompt = $state('');
+	let model = $state('');
 
 	const inputClass =
 		'w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
-	const inputMonoClass = `${inputClass} font-mono`;
 
 	$effect(() => {
 		if (data.upstream) {
 			provider = data.upstream.provider;
 			baseUrl = data.upstream.baseUrl;
 			timeoutSeconds = data.upstream.timeoutSeconds;
+			systemPrompt = data.upstream.systemPrompt ?? '';
+			model = data.upstream.model ?? '';
 		}
 	});
 </script>
@@ -29,10 +34,13 @@
 <main class="mx-auto max-w-xl space-y-6 p-8 font-sans">
 	<p class="text-sm text-slate-500 dark:text-slate-400">
 		<a href="/" class="text-slate-700 underline dark:text-slate-300">Home</a>
+		·
+		<a href="/chat" class="text-slate-700 underline dark:text-slate-300">Chat pipeline</a>
 	</p>
 	<Heading>Upstream LLM</Heading>
 	<p class="text-slate-600 dark:text-slate-400">
-		Configure how the Go API reaches your LLM provider (OpenAI, Anthropic, or an OpenAI-compatible base URL).
+		Configure how the Go API reaches your external LLM (OpenAI, Anthropic, OpenAI-compatible base URL, or
+		passthrough for testing).
 	</p>
 
 	{#if data.loadError}
@@ -59,65 +67,35 @@
 				};
 			}}
 		>
-			<SelectField label="Provider" id="provider" name="provider" bind:value={provider}>
-				<option value="openai">OpenAI</option>
-				<option value="openai_compatible">OpenAI-compatible (custom base URL)</option>
-				<option value="anthropic">Anthropic</option>
-			</SelectField>
+			<ConnectionFields bind:provider bind:baseUrl bind:timeoutSeconds />
 
 			<div class="space-y-1">
-				<label for="baseUrl" class="text-sm font-medium text-slate-800 dark:text-slate-200"
-					>Base URL</label
-				>
+				<label for="model" class="text-sm font-medium text-slate-800 dark:text-slate-200">Model</label>
 				<input
-					id="baseUrl"
-					name="baseUrl"
-					type="url"
-					class={inputMonoClass}
-					placeholder="Leave empty for provider default"
-					bind:value={baseUrl}
-				/>
-				<p class="text-xs text-slate-500 dark:text-slate-400">
-					Required for OpenAI-compatible gateways (LM Studio, Ollama OpenAI API, etc.).
-				</p>
-			</div>
-
-			<div class="space-y-1">
-				<label for="timeoutSeconds" class="text-sm font-medium text-slate-800 dark:text-slate-200"
-					>Timeout (seconds)</label
-				>
-				<input
-					id="timeoutSeconds"
-					name="timeoutSeconds"
-					type="number"
-					min="1"
-					max="600"
+					id="model"
+					name="model"
+					type="text"
 					class={inputClass}
-					bind:value={timeoutSeconds}
+					placeholder="Leave empty for provider default (e.g. gpt-4o-mini, Claude 3.5 Sonnet)"
+					bind:value={model}
 				/>
 			</div>
 
-			<div
-				class="space-y-2 rounded border border-slate-100 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50"
-			>
-				<label class="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
-					<input type="checkbox" name="updateApiKey" />
-					Update API key
-				</label>
-				<input
-					type="password"
-					name="apiKey"
-					autocomplete="off"
-					class={inputMonoClass}
-					placeholder={data.upstream.apiKeySet ? 'New key, or leave blank to clear' : 'Optional'}
-				/>
-				{#if data.upstream.apiKeySet}
-					<p class="text-xs text-slate-600 dark:text-slate-400">
-						An API key is stored on the server for this process. Check “Update API key” to replace or clear
-						it.
-					</p>
-				{/if}
+			<div class="space-y-1">
+				<label for="systemPrompt" class="text-sm font-medium text-slate-800 dark:text-slate-200"
+					>System prompt</label
+				>
+				<textarea
+					id="systemPrompt"
+					name="systemPrompt"
+					rows="5"
+					class={inputClass}
+					placeholder="Optional instructions for the external model (applied to the sanitized message step)."
+					bind:value={systemPrompt}
+				></textarea>
 			</div>
+
+			<ApiKeyFieldset apiKeySet={data.upstream.apiKeySet} />
 
 			{#if form && 'error' in form && form.error}
 				<p class="text-sm text-red-600 dark:text-red-400">{form.error}</p>

@@ -43,11 +43,15 @@
 		>
 	</dl>
 	<p class="text-sm">
+		<a href="/chat" class="font-medium text-slate-800 underline dark:text-slate-200">Chat pipeline</a>
+		— two-stage proxy + external LLM, settings, and audit.
+	</p>
+	<p class="text-sm">
 		<a
 			href="/settings/upstream"
 			class="font-medium text-slate-800 underline dark:text-slate-200">Upstream LLM settings</a
 		>
-		— connect the Go API to your provider.
+		— external stage only (same as pipeline external node).
 	</p>
 	<p class="text-xs text-slate-500 dark:text-slate-400">
 		See repository file <code class="rounded bg-slate-100 px-1 dark:bg-slate-800 dark:text-slate-200"

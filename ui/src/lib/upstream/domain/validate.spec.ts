@@ -26,6 +26,15 @@ describe('validatePutBody', () => {
 		expect(validatePutBody(b)).toBeNull();
 	});
 
+	it('accepts passthrough with empty base URL', () => {
+		const b: UpstreamPutBody = {
+			provider: 'passthrough',
+			baseUrl: '',
+			timeoutSeconds: 30
+		};
+		expect(validatePutBody(b)).toBeNull();
+	});
+
 	it('rejects bad timeout', () => {
 		const b: UpstreamPutBody = {
 			provider: 'openai',

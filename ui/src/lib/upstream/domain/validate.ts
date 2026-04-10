@@ -1,18 +1,20 @@
-import type { ProviderKind, UpstreamPutBody } from './types';
+import type { ProviderKind, StagePutBody } from './types';
 
-const providers: ProviderKind[] = ['openai', 'openai_compatible', 'anthropic'];
+const providers: ProviderKind[] = ['openai', 'openai_compatible', 'anthropic', 'passthrough'];
 
-export function normalizePutBody(body: UpstreamPutBody): UpstreamPutBody {
+export function normalizePutBody(body: StagePutBody): StagePutBody {
 	return {
 		provider: body.provider,
 		baseUrl: body.baseUrl.trim(),
 		timeoutSeconds: body.timeoutSeconds,
+		systemPrompt: body.systemPrompt?.trim() ?? '',
+		model: body.model?.trim() ?? '',
 		...(body.apiKey !== undefined ? { apiKey: body.apiKey } : {})
 	};
 }
 
 /** Returns a user-visible error message or null if valid. */
-export function validatePutBody(body: UpstreamPutBody): string | null {
+export function validatePutBody(body: StagePutBody): string | null {
 	if (!providers.includes(body.provider)) {
 		return 'Invalid provider.';
 	}

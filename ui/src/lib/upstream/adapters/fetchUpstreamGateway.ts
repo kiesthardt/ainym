@@ -1,4 +1,4 @@
-import type { UpstreamDTO, UpstreamPutBody } from '../domain/types';
+import type { StageDTO, StagePutBody } from '../domain/types';
 import type { UpstreamGateway } from '../ports/upstreamGateway';
 
 /** apiBase: origin only, e.g. http://127.0.0.1:8080 (no trailing slash). */
@@ -6,19 +6,21 @@ export function createFetchUpstreamGateway(apiBase: string): UpstreamGateway {
 	const base = apiBase.replace(/\/$/, '');
 
 	return {
-		async getConfig(): Promise<UpstreamDTO> {
+		async getConfig(): Promise<StageDTO> {
 			const r = await fetch(`${base}/api/v1/upstream`);
 			if (!r.ok) {
 				throw new Error(`GET upstream failed: HTTP ${r.status}`);
 			}
-			return (await r.json()) as UpstreamDTO;
+			return (await r.json()) as StageDTO;
 		},
 
-		async putConfig(body: UpstreamPutBody): Promise<void> {
+		async putConfig(body: StagePutBody): Promise<void> {
 			const payload: Record<string, unknown> = {
 				provider: body.provider,
 				baseUrl: body.baseUrl,
-				timeoutSeconds: body.timeoutSeconds
+				timeoutSeconds: body.timeoutSeconds,
+				systemPrompt: body.systemPrompt ?? '',
+				model: body.model ?? ''
 			};
 			if (body.apiKey !== undefined) {
 				payload.apiKey = body.apiKey;

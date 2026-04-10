@@ -1,7 +1,7 @@
-import type { UpstreamDTO, UpstreamPutBody } from '../domain/types';
+import type { StageDTO, StagePutBody } from '../domain/types';
 
 export interface UpstreamGateway {
-	getConfig(): Promise<UpstreamDTO>;
-	putConfig(body: UpstreamPutBody): Promise<void>;
+	getConfig(): Promise<StageDTO>;
+	putConfig(body: StagePutBody): Promise<void>;
 	testConnection(): Promise<void>;
 }

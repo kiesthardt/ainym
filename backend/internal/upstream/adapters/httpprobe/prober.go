@@ -27,6 +27,10 @@ func (p *Prober) Probe(ctx context.Context, cfg domain.UpstreamConfig) error {
 		return err
 	}
 
+	if cfg.Provider == domain.ProviderPassthrough {
+		return nil
+	}
+
 	client := p.HTTP
 	if client == nil {
 		client = http.DefaultClient

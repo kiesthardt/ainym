@@ -68,3 +68,22 @@ func TestValidateUnknownProvider(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestPassthroughAllowsEmptyBaseURL(t *testing.T) {
+	c := UpstreamConfig{Provider: ProviderPassthrough, Timeout: 30 * time.Second}
+	c.Normalize()
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if c.BaseURL != "" {
+		t.Fatalf("base URL = %q", c.BaseURL)
+	}
+}
+
+func TestPassthroughAllowsHTTPSBaseURLWhenSet(t *testing.T) {
+	c := UpstreamConfig{Provider: ProviderPassthrough, BaseURL: "https://x.example/v1", Timeout: 30 * time.Second}
+	c.Normalize()
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

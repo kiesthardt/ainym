@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { apiUrlServer } from '$lib/server/api';
 import { createFetchUpstreamGateway } from '$lib/upstream/adapters/fetchUpstreamGateway';
 import { runConnectionTest, saveUpstreamSettings } from '$lib/upstream/app/upstreamSettings';
-import type { ProviderKind, UpstreamPutBody } from '$lib/upstream/domain/types';
+import type { ProviderKind, StagePutBody } from '$lib/upstream/domain/types';
 import type { Actions, PageServerLoad } from './$types';
 
 function gw() {
@@ -30,11 +30,15 @@ export const actions = {
 		const updateApiKey = fd.get('updateApiKey') === 'on';
 		const apiKeyRaw = fd.get('apiKey');
 		const apiKeyStr = apiKeyRaw != null && String(apiKeyRaw) !== '' ? String(apiKeyRaw) : '';
+		const systemPrompt = String(fd.get('systemPrompt') ?? '');
+		const model = String(fd.get('model') ?? '');
 
-		const body: UpstreamPutBody = {
+		const body: StagePutBody = {
 			provider: provider as ProviderKind,
 			baseUrl,
-			timeoutSeconds
+			timeoutSeconds,
+			systemPrompt,
+			model
 		};
 		if (updateApiKey) {
 			body.apiKey = apiKeyStr;

@@ -20,18 +20,30 @@ func RegisterRoutes(r chi.Router, svc *app.Service) {
 	r.Post("/upstream/test", test(svc))
 }
 
-type upstreamResponse struct {
-	Provider       string `json:"provider"`
-	BaseURL        string `json:"baseUrl"`
-	TimeoutSeconds int    `json:"timeoutSeconds"`
-	APIKeySet      bool   `json:"apiKeySet"`
+// RegisterProxyRoutes mounts GET/PUT /proxy and POST /proxy/test for the proxy pipeline stage.
+func RegisterProxyRoutes(r chi.Router, svc *app.ProxyService) {
+	r.Get("/proxy", getProxy(svc))
+	r.Put("/proxy", putProxy(svc))
+	r.Post("/proxy/test", testProxy(svc))
 }
 
-type upstreamPutRequest struct {
+type stageResponse struct {
+	Provider            string `json:"provider"`
+	BaseURL             string `json:"baseUrl"`
+	TimeoutSeconds      int    `json:"timeoutSeconds"`
+	APIKeySet           bool   `json:"apiKeySet"`
+	SystemPrompt        string `json:"systemPrompt"`
+	Model               string `json:"model,omitempty"`
+	SystemPromptDefault string `json:"systemPromptDefault,omitempty"`
+}
+
+type stagePutRequest struct {
 	Provider       string  `json:"provider"`
 	BaseURL        string  `json:"baseUrl"`
 	TimeoutSeconds int     `json:"timeoutSeconds"`
 	APIKey         *string `json:"apiKey,omitempty"`
+	SystemPrompt   *string `json:"systemPrompt"`
+	Model          *string `json:"model"`
 }
 
 type errorResponse struct {
@@ -50,19 +62,13 @@ func get(svc *app.Service) http.HandlerFunc {
 			return
 		}
 		cfg.Normalize()
-		resp := upstreamResponse{
-			Provider:       string(cfg.Provider),
-			BaseURL:        cfg.BaseURL,
-			TimeoutSeconds: int(cfg.Timeout.Seconds()),
-			APIKeySet:      cfg.APIKey != "",
-		}
-		writeJSON(w, http.StatusOK, resp)
+		writeJSON(w, http.StatusOK, stageToResponse(cfg, false))
 	}
 }
 
 func put(svc *app.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var body upstreamPutRequest
+		var body stagePutRequest
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid JSON"})
 			return
@@ -75,7 +81,7 @@ func put(svc *app.Service) http.HandlerFunc {
 		}
 		cur.Normalize()
 
-		next := mergeUpstream(cur, body)
+		next := mergeStage(cur, body)
 		next.Normalize()
 
 		if err := svc.SetConfig(r.Context(), next); err != nil {
@@ -105,17 +111,95 @@ func test(svc *app.Service) http.HandlerFunc {
 	}
 }
 
-func mergeUpstream(cur domain.UpstreamConfig, body upstreamPutRequest) domain.UpstreamConfig {
+func getProxy(svc *app.ProxyService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cfg, err := svc.GetConfig(r.Context())
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal error"})
+			return
+		}
+		cfg.Normalize()
+		writeJSON(w, http.StatusOK, stageToResponse(cfg, true))
+	}
+}
+
+func putProxy(svc *app.ProxyService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var body stagePutRequest
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid JSON"})
+			return
+		}
+
+		cur, err := svc.GetConfig(r.Context())
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal error"})
+			return
+		}
+		cur.Normalize()
+
+		next := mergeStage(cur, body)
+		next.Normalize()
+
+		if err := svc.SetConfig(r.Context(), next); err != nil {
+			if isValidationErr(err) {
+				writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal error"})
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func testProxy(svc *app.ProxyService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := svc.TestConnection(r.Context()); err != nil {
+			if isValidationErr(err) {
+				writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusBadGateway, errorResponse{Error: err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, okResponse{OK: true})
+	}
+}
+
+func stageToResponse(cfg domain.StageConfig, isProxy bool) stageResponse {
+	resp := stageResponse{
+		Provider:       string(cfg.Conn.Provider),
+		BaseURL:        cfg.Conn.BaseURL,
+		TimeoutSeconds: int(cfg.Conn.Timeout.Seconds()),
+		APIKeySet:      cfg.Conn.APIKey != "",
+		SystemPrompt:   cfg.SystemPrompt,
+		Model:          cfg.Model,
+	}
+	if isProxy {
+		resp.SystemPromptDefault = domain.DefaultProxySystemPrompt
+	}
+	return resp
+}
+
+func mergeStage(cur domain.StageConfig, body stagePutRequest) domain.StageConfig {
 	next := cur
 	if body.Provider != "" {
-		next.Provider = domain.ProviderKind(strings.TrimSpace(body.Provider))
+		next.Conn.Provider = domain.ProviderKind(strings.TrimSpace(body.Provider))
 	}
-	next.BaseURL = strings.TrimSpace(body.BaseURL)
+	next.Conn.BaseURL = strings.TrimSpace(body.BaseURL)
 	if body.TimeoutSeconds > 0 {
-		next.Timeout = time.Duration(body.TimeoutSeconds) * time.Second
+		next.Conn.Timeout = time.Duration(body.TimeoutSeconds) * time.Second
 	}
 	if body.APIKey != nil {
-		next.APIKey = *body.APIKey
+		next.Conn.APIKey = *body.APIKey
+	}
+	if body.SystemPrompt != nil {
+		next.SystemPrompt = *body.SystemPrompt
+	}
+	if body.Model != nil {
+		next.Model = *body.Model
 	}
 	return next
 }

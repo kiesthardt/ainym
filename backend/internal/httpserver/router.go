@@ -5,6 +5,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/kiesthardt/ainym/backend/internal/llm"
+	"github.com/kiesthardt/ainym/backend/internal/pipeline"
+	pipelinehttpserver "github.com/kiesthardt/ainym/backend/internal/pipeline/adapters/httpserver"
 	"github.com/kiesthardt/ainym/backend/internal/upstream/adapters/httpprobe"
 	"github.com/kiesthardt/ainym/backend/internal/upstream/adapters/memory"
 	upstreamhttpserver "github.com/kiesthardt/ainym/backend/internal/upstream/adapters/httpserver"
@@ -12,15 +15,26 @@ import (
 )
 
 func newAPIRouter() http.Handler {
-	repo := memory.NewRepository()
+	st := memory.NewStore()
 	probe := httpprobe.New()
-	svc := &app.Service{Repo: repo, Prober: probe}
+	upstreamSvc := &app.Service{Repo: memory.ExternalRepo{S: st}, Prober: probe}
+	proxySvc := &app.ProxyService{Repo: memory.ProxyRepo{S: st}, Prober: probe}
+
+	audit := pipeline.NewAuditLog(200)
+	chatHandler := &pipelinehttpserver.Handler{
+		Upstream: upstreamSvc,
+		Proxy:    proxySvc,
+		Audit:    audit,
+		LLM:      llm.NewClient(),
+	}
 
 	r := chi.NewRouter()
 	r.HandleFunc("/health", healthHandler)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		upstreamhttpserver.RegisterRoutes(r, svc)
+		upstreamhttpserver.RegisterRoutes(r, upstreamSvc)
+		upstreamhttpserver.RegisterProxyRoutes(r, proxySvc)
+		pipelinehttpserver.RegisterRoutes(r, chatHandler)
 	})
 
 	r.NotFound(notFoundHandler)
