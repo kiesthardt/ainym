@@ -11,16 +11,16 @@ ui-serve:
 
 build-go:
 	mkdir -p bin
-	go build -o bin/anonymizer ./cmd/anonymizer
+	cd backend && go build -o ../bin/anonymizer ./cmd/anonymizer
 
 go-serve:
-	go run ./cmd/anonymizer
+	cd backend && go run ./cmd/anonymizer
 
 # UI build output is consumed by the UI Docker image or adapter-node run, not by Go.
 build: ui-build build-go
 
 test:
-	go test ./...
+	cd backend && go test ./...
 
 docker-build:
 	docker build -t ainym:api --target runtime .

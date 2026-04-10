@@ -1,0 +1,36 @@
+# Local dev: Go API on :8080, Vite on :5173. The UI uses Vite proxy for /health and /api
+# to http://api:8080 so the browser stays same-origin to the dev server.
+#
+# Open http://localhost:5173 after `docker compose -f docker-compose.dev.yaml up --build`.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    working_dir: /app/backend
+    volumes:
+      - .:/app
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+    command: ["go", "run", "./cmd/anonymizer"]
+
+  ui:
+    image: oven/bun:1.2
+    working_dir: /app
+    volumes:
+      - ./ui:/app
+      - ui_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_DEV_PROXY_TARGET: http://api:8080
+      API_URL: http://api:8080
+    command: ["sh", "-c", "bun install && bun run dev -- --host 0.0.0.0 --port 5173"]
+    depends_on:
+      - api
+
+volumes:
+  ui_node_modules:

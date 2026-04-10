@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.2"
+
+      - name: UI check
+        working-directory: ui
+        run: |
+          bun install --frozen-lockfile || bun install
+          bun run check
+
+      - name: Go test
+        working-directory: backend
+        run: go test ./...
+
+      - name: Docker build API image
+        run: docker build -t ainym:ci-api --target runtime .
+
+      - name: Docker build UI image
+        run: docker build -t ainym:ci-ui --target ui-runtime .
+
+      - name: Compose config (prod)
+        run: docker compose -f docker-compose.yaml config -q
+
+      - name: Compose config (dev)
+        run: docker compose -f docker-compose.dev.yaml config -q
+
+      - name: Smoke test API image
+        run: |
+          set -e
+          cid=$(docker run -d -p 18080:8080 ainym:ci-api)
+          cleanup() { docker stop "$cid" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for i in $(seq 1 30); do
+            if curl -sf "http://127.0.0.1:18080/health" | grep -q ok; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -sf "http://127.0.0.1:18080/health" | grep -q ok
+          code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:18080/")
+          test "$code" = "404"
+
+      - name: Smoke test UI + API on Docker network
+        run: |
+          set -e
+          net=ainym-ci-$$
+          docker network create "$net"
+          cleanup() {
+            docker rm -f ainym-ci-api ainym-ci-ui >/dev/null 2>&1 || true
+            docker network rm "$net" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker run -d --name ainym-ci-api --network "$net" -p 28080:8080 \
+            -e PORT=8080 \
+            -e CORS_ALLOW_ORIGIN=http://localhost:23000 \
+            ainym:ci-api
+          docker run -d --name ainym-ci-ui --network "$net" -p 23000:3000 \
+            -e PORT=3000 \
+            -e API_URL=http://ainym-ci-api:8080 \
+            -e PUBLIC_API_URL=http://127.0.0.1:28080 \
+            ainym:ci-ui
+          for i in $(seq 1 60); do
+            if curl -sf "http://127.0.0.1:28080/health" | grep -q ok; then
+              break
+            fi
+            sleep 0.5
+          done
+          for i in $(seq 1 60); do
+            if curl -sf "http://127.0.0.1:23000/" | grep -q ainym; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -sf "http://127.0.0.1:23000/" | grep -q ainym

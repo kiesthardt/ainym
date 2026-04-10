@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kiesthardt/ainym/internal/httpserver"
+	"github.com/kiesthardt/ainym/backend/internal/httpserver"
 )
 
 func main() {

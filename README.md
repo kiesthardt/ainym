@@ -1,80 +1,118 @@
 # ainym
-AINYM - your AI proxy for anonymized LLM access
 
-## Development environment
+AINYM — your AI proxy for anonymized LLM access.
+
+**Architecture:** Go API service + standalone SvelteKit UI (Bun). See [docs/architecture.md](docs/architecture.md).
+
+## Development environment (Nix)
 
 The project uses [Nix flakes](https://nixos.wiki/wiki/Flakes) and
-[direnv](https://direnv.net) to provide a fully reproducible dev shell.
-When you `cd` into the repository, direnv automatically activates the shell
-and makes the following tools available:
+[direnv](https://direnv.net) for a reproducible dev shell. When you `cd` into the
+repository, direnv activates the flake and exposes:
 
 | Tool | Purpose |
 |------|---------|
-| `go` | Go compiler and standard toolchain |
-| `goenv` | Go version manager |
+| `go` | Go toolchain (see `backend/go.mod` for language version; flake pins a newer compiler) |
+| `gotools` | `goimports`, `godoc`, etc. |
 | `gopls` | Go language server |
-| `bun` | All-in-one JavaScript/TypeScript runtime (replaces Node for most tasks) |
-| `node` | LTS Node.js (required by some tooling) |
-| `tsc` | TypeScript compiler |
-| `fnm` | Fast Node Manager – nvm-compatible Node version manager |
-| `jq` / `curl` | General dev utilities |
+| `bun` | JS/TS runtime and package manager for `ui/` |
+| `node` | Node.js (tooling compatibility) |
+| `fnm` | Node version manager (optional; `.nvmrc` is provided) |
 
 ### Prerequisites
 
 1. **Nix** with flakes enabled  
    ```bash
-   # Single-user install (Linux / macOS):
    sh <(curl -L https://nixos.org/nix/install)
-   ```
-   Enable flakes in `~/.config/nix/nix.conf`:
+   ```  
+   In `~/.config/nix/nix.conf`:
    ```
    experimental-features = nix-command flakes
    ```
 
-2. **direnv** (evaluates `.envrc` when you enter a directory)  
-   ```bash
-   nix profile install nixpkgs#direnv
-   # Add the hook to your shell rc file, e.g. ~/.bashrc or ~/.zshrc:
-   eval "$(direnv hook bash)"   # or zsh / fish
-   ```
-
-3. **nix-direnv** (caches the Nix shell so activation is instant after the first build)  
-   ```bash
-   nix profile install nixpkgs#nix-direnv
-   ```
+2. **direnv** and **nix-direnv** (recommended)
 
 ### First-time setup
 
 ```bash
 git clone https://github.com/kiesthardt/ainym.git
 cd ainym
-direnv allow          # approve the .envrc; the shell activates automatically
+direnv allow
 ```
 
-After this, every time you enter the directory the dev shell is loaded
-transparently.
-
-### Managing Node versions with fnm
-
-`fnm` is a fast, cross-platform nvm-compatible Node version manager.
+### Development environment
 
 ```bash
-# Install a specific Node version
-fnm install 20
-
-# Use a version in the current shell
-fnm use 20
-
-# Pin a version for the project (creates/updates .node-version)
-fnm use --version-file-strategy=local 20
+# inside the repository
+cursor . # opens the project in Cursor, maintaining the dev environment
 ```
 
-### Managing Go versions with goenv
+## Repository layout
 
-`goenv` is available inside the shell if you need to switch Go versions:
+- **`backend/cmd/anonymizer`** — Go HTTP API (`/health`, future `/api/...`). Does **not** serve the web UI.
+- **`backend/internal/httpserver`** — API mux and optional CORS (`CORS_ALLOW_ORIGIN`).
+- **`ui/`** — SvelteKit app (Bun, `adapter-node`). See `ui/.env.example`.
+
+### Local commands (host)
 
 ```bash
-goenv install 1.22.0
-goenv local 1.22.0    # write a .go-version file for this project
+# API on :8080
+cd backend && go run ./cmd/anonymizer
+
+# UI on :5173 (in another terminal); proxies /health and /api to http://127.0.0.1:8080
+cd ui && bun install && bun run dev
 ```
 
+Open **http://127.0.0.1:5173**. For SSR calls to Go during dev, set `API_URL=http://127.0.0.1:8080` (see `ui/.env.example`).
+
+```bash
+make ui-build   # SvelteKit → ui/build/
+make build-go   # Go binary → bin/anonymizer
+make build      # ui-build then build-go
+make test       # go test ./... in backend/
+```
+
+```bash
+cd ui && bun run check   # svelte-check
+```
+
+### Node version (fnm)
+
+```bash
+fnm install
+fnm use
+```
+
+Uses `.nvmrc` when present.
+
+## Docker
+
+### Production-like (API + UI)
+
+Two services: API on **8080**, UI on **3000**. The UI container uses `API_URL` to reach the API on the compose network and `PUBLIC_API_URL` for browser-side calls from the host.
+
+```bash
+docker compose -f docker-compose.yaml up --build
+# API: http://localhost:8080/health
+# UI:  http://localhost:3000/
+```
+
+### Dev (Go + SvelteKit in Compose)
+
+API on **8080**, Vite dev on **5173**. Open **http://localhost:5173**.
+
+```bash
+docker compose -f docker-compose.dev.yaml up --build
+```
+
+Compose sets `VITE_DEV_PROXY_TARGET` and `API_URL` to `http://api:8080`.
+
+### Transport note
+
+The approval API defaults to UDS / loopback on bare metal. In Docker, services
+talk over the compose network using **TCP** and service DNS names (see
+`.docs/APPROVAL-API.md` when that stack is implemented).
+
+## CI
+
+GitHub Actions runs `bun run check` in `ui/`, `go test ./...` in `backend/`, Docker builds for API and UI images, compose config validation, and smoke tests (API `/health`, UI home page).
