@@ -1,0 +1,41 @@
+# Production-like: planner (Go) + ners (Python NER) + SvelteKit UI. Browser may call planner on a different origin; set CORS_ALLOW_ORIGIN on planner.
+services:
+  ners:
+    build:
+      context: .
+      dockerfile: ners/Dockerfile
+    image: ainym:ners
+    expose:
+      - "8000"
+    environment:
+      PORT: "8000"
+
+  planner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: ainym:planner
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      CORS_ALLOW_ORIGIN: "http://localhost:3000"
+      NERS_BASE_URL: "http://ners:8000"
+    depends_on:
+      - ners
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ui-runtime
+    image: ainym:ui
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      API_URL: http://planner:8080
+      PUBLIC_API_URL: http://localhost:8080
+    depends_on:
+      - planner

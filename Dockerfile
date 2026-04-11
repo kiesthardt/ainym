@@ -15,7 +15,7 @@ COPY backend/go.mod ./
 RUN go mod download
 COPY backend/cmd/ ./cmd/
 COPY backend/internal/ ./internal/
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/anonymizer ./cmd/anonymizer
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/planner ./cmd/planner
 
 # --- Dev (docker compose: mount repo at /app) ---
 FROM golang:1.26-bookworm AS dev
@@ -24,14 +24,14 @@ ENV CGO_ENABLED=0
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
-CMD ["go", "run", "./cmd/anonymizer"]
+CMD ["go", "run", "./cmd/planner"]
 
 # --- API runtime ---
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
-COPY --from=go-builder /out/anonymizer /anonymizer
+COPY --from=go-builder /out/planner /planner
 EXPOSE 8080
 USER nonroot:nonroot
-ENTRYPOINT ["/anonymizer"]
+ENTRYPOINT ["/planner"]
 
 # --- UI runtime (adapter-node) ---
 # Copy node_modules from the builder so native deps (e.g. better-sqlite3) match the build.

@@ -150,3 +150,5 @@ ui/build/
 # Go build artifacts
 bin/
 *.exe
+*.egg-info/
+**/__pycache__/**/*

@@ -37,7 +37,11 @@ func (p *Prober) Probe(ctx context.Context, cfg domain.UpstreamConfig) error {
 	}
 
 	base := strings.TrimRight(cfg.BaseURL, "/")
-	u := base + "/models"
+	path := "/models"
+	if cfg.Provider == domain.ProviderNers {
+		path = "/health"
+	}
+	u := base + path
 
 	reqCtx := ctx
 	cancel := func() {}
@@ -57,6 +61,8 @@ func (p *Prober) Probe(ctx context.Context, cfg domain.UpstreamConfig) error {
 			req.Header.Set("x-api-key", cfg.APIKey)
 		}
 		req.Header.Set("anthropic-version", "2023-06-01")
+	case domain.ProviderNers:
+		// NERS has no API key on /health.
 	default:
 		if cfg.APIKey != "" {
 			req.Header.Set("Authorization", "Bearer "+cfg.APIKey)

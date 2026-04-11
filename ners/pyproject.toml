@@ -1,0 +1,35 @@
+[project]
+name = "ners"
+version = "0.1.0"
+description = "NER HTTP microservice for ainym (Hugging Face + LRU cache)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.135.3",
+    "uvicorn[standard]>=0.32.1,<0.33",
+    "transformers==5.5.3",
+    "torch>=2.5.0,<3",
+    "pydantic>=2.10.0,<3",
+    "starlette==0.49.1",
+]
+
+[project.scripts]
+ners-serve = "ners.infrastructure.asgi:main"
+
+[build-system]
+requires = ["setuptools>=75.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.28.0",
+    "pip-audit>=2.7.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -16,6 +16,7 @@ const (
 	ProviderOpenAICompatible ProviderKind = "openai_compatible"
 	ProviderAnthropic        ProviderKind = "anthropic"
 	ProviderPassthrough      ProviderKind = "passthrough"
+	ProviderNers             ProviderKind = "ners"
 )
 
 const (
@@ -27,7 +28,8 @@ const (
 var (
 	ErrInvalidProvider = errors.New("invalid provider")
 	ErrInvalidBaseURL  = errors.New("invalid base URL")
-	ErrMissingBaseURL  = errors.New("base URL is required for openai_compatible")
+	ErrMissingBaseURL  = errors.New("base URL is required for this provider")
+	ErrMissingModel    = errors.New("model is required for NERS")
 	ErrInvalidTimeout  = errors.New("timeout out of range")
 )
 
@@ -66,7 +68,7 @@ func (c *UpstreamConfig) Normalize() {
 // Validate checks semantic constraints after Normalize.
 func (c *UpstreamConfig) Validate() error {
 	switch c.Provider {
-	case ProviderOpenAI, ProviderOpenAICompatible, ProviderAnthropic, ProviderPassthrough:
+	case ProviderOpenAI, ProviderOpenAICompatible, ProviderAnthropic, ProviderPassthrough, ProviderNers:
 	default:
 		if c.Provider == "" {
 			return fmt.Errorf("%w: empty", ErrInvalidProvider)
@@ -74,7 +76,7 @@ func (c *UpstreamConfig) Validate() error {
 		return fmt.Errorf("%w: %q", ErrInvalidProvider, c.Provider)
 	}
 
-	if c.Provider == ProviderOpenAICompatible && c.BaseURL == "" {
+	if (c.Provider == ProviderOpenAICompatible || c.Provider == ProviderNers) && c.BaseURL == "" {
 		return ErrMissingBaseURL
 	}
 

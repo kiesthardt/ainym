@@ -54,7 +54,7 @@ func ListenAddr(opts Options) string {
 	return ":8080"
 }
 
-// NewServer returns an http.Server for the anonymizer HTTP surface.
+// NewServer returns an http.Server for the planner HTTP surface.
 func NewServer(opts Options) *http.Server {
 	return &http.Server{
 		Addr:              ListenAddr(opts),

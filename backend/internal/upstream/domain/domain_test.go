@@ -87,3 +87,49 @@ func TestPassthroughAllowsHTTPSBaseURLWhenSet(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestValidateNERSRequiresBaseURL(t *testing.T) {
+	c := UpstreamConfig{Provider: ProviderNers, Timeout: 30 * time.Second}
+	c.Normalize()
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "base URL") {
+		t.Fatalf("want missing base URL error, got %v", err)
+	}
+}
+
+func TestValidateNERSAcceptsBaseURL(t *testing.T) {
+	c := UpstreamConfig{Provider: ProviderNers, BaseURL: "http://127.0.0.1:8000", Timeout: 30 * time.Second}
+	c.Normalize()
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStageValidateNERSRequiresModel(t *testing.T) {
+	s := StageConfig{
+		Conn: UpstreamConfig{
+			Provider: ProviderNers,
+			BaseURL:  "http://127.0.0.1:8000",
+			Timeout:  30 * time.Second,
+		},
+		Model: "",
+	}
+	s.Normalize()
+	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "model") {
+		t.Fatalf("want missing model error, got %v", err)
+	}
+}
+
+func TestStageValidateNERSOK(t *testing.T) {
+	s := StageConfig{
+		Conn: UpstreamConfig{
+			Provider: ProviderNers,
+			BaseURL:  "http://127.0.0.1:8000",
+			Timeout:  30 * time.Second,
+		},
+		Model: "dslim/bert-base-NER",
+	}
+	s.Normalize()
+	if err := s.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

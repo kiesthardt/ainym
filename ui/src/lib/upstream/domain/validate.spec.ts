@@ -35,6 +35,33 @@ describe('validatePutBody', () => {
 		expect(validatePutBody(b)).toBeNull();
 	});
 
+	it('requires base URL and model for ners', () => {
+		expect(
+			validatePutBody({
+				provider: 'ners',
+				baseUrl: '',
+				timeoutSeconds: 30,
+				model: 'x/y'
+			})
+		).toContain('Base URL');
+		expect(
+			validatePutBody({
+				provider: 'ners',
+				baseUrl: 'http://127.0.0.1:8000',
+				timeoutSeconds: 30,
+				model: ''
+			})
+		).toContain('Model');
+		expect(
+			validatePutBody({
+				provider: 'ners',
+				baseUrl: 'http://127.0.0.1:8000',
+				timeoutSeconds: 30,
+				model: 'dslim/bert-base-NER'
+			})
+		).toBeNull();
+	});
+
 	it('rejects bad timeout', () => {
 		const b: UpstreamPutBody = {
 			provider: 'openai',

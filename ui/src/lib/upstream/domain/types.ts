@@ -3,7 +3,8 @@ export type ProviderKind =
 	| 'openai'
 	| 'openai_compatible'
 	| 'anthropic'
-	| 'passthrough';
+	| 'passthrough'
+	| 'ners';
 
 /** GET /api/v1/upstream and GET /api/v1/proxy */
 export interface StageDTO {

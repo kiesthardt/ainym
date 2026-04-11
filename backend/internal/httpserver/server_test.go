@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -49,6 +50,26 @@ func TestAPIPrefixNotFound(t *testing.T) {
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusNotFound {
 		t.Fatalf("status %d want 404", res.StatusCode)
+	}
+}
+
+func TestNersAnonymizeUnavailableWithoutNERS(t *testing.T) {
+	srv := httptest.NewServer(NewMux())
+	t.Cleanup(srv.Close)
+
+	body := []byte(`{"text":"x","model":"m"}`)
+	req, err := http.NewRequest(http.MethodPost, srv.URL+"/api/v1/ners/anonymize", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status %d want 503", res.StatusCode)
 	}
 }
 

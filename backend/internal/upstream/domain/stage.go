@@ -28,9 +28,17 @@ func (s *StageConfig) Normalize() {
 	s.Model = strings.TrimSpace(s.Model)
 }
 
-// Validate checks the connection portion.
+// Validate checks the connection and stage-specific rules (e.g. NERS model).
 func (s *StageConfig) Validate() error {
-	return s.Conn.Validate()
+	if err := s.Conn.Validate(); err != nil {
+		return err
+	}
+	if s.Conn.Provider == ProviderNers {
+		if strings.TrimSpace(s.Model) == "" {
+			return ErrMissingModel
+		}
+	}
+	return nil
 }
 
 // ResolvedSystemPrompt returns the effective system prompt. For the proxy stage, empty stored
@@ -50,7 +58,7 @@ func DefaultModelForProvider(p ProviderKind) string {
 	switch p {
 	case ProviderAnthropic:
 		return "claude-3-5-sonnet-20241022"
-	case ProviderPassthrough:
+	case ProviderPassthrough, ProviderNers:
 		return ""
 	case ProviderOpenAI, ProviderOpenAICompatible:
 		return "gpt-4o-mini"

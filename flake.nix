@@ -10,6 +10,7 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        py = pkgs.python312;
       in
       {
         devShells.default = pkgs.mkShell {
@@ -19,28 +20,30 @@
             gopls
             gotools
 
-
             # JavaScript / TypeScript runtime
-            bun            # All-in-one JS/TS runtime (replaces Node for most tasks)
-            nodejs         # LTS Node.js (required by some tooling)
+            bun
+            nodejs
 
-            # Node version management (nvm-compatible, nix-friendly)
-            # fnm            # Fast Node Manager – drop-in nvm replacement
-
+            # Python (ners/) + uv — must use Nix-built CPython on NixOS (uv’s downloaded
+            # interpreters are generic glibc binaries and fail with stub-ld).
+            py
+            uv
           ];
 
           shellHook = ''
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             echo " ainym dev environment"
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-            echo " Go:   $(go version | awk '{print $3}')"
-            echo " Bun:  $(bun --version)"
-            echo " Node: $(node --version)"
-            echo " fnm:  $(fnm --version)"
+            echo " Go:     $(go version | awk '{print $3}')"
+            echo " Bun:    $(bun --version)"
+            echo " Node:   $(node --version)"
+            echo " Python: $(${py}/bin/python3 --version)"
+            echo " uv:     $(uv --version)"
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-            # Initialise fnm so 'fnm use' / 'fnm install' work in this shell
-            eval "$(fnm env --use-on-cd)"
+            # Force uv to use this interpreter; do not download foreign Pythons.
+            export UV_PYTHON="${py}/bin/python3"
+            export UV_PYTHON_DOWNLOADS=never
           '';
         };
       }

@@ -2,7 +2,7 @@
 
 AINYM — your AI proxy for anonymized LLM access.
 
-**Architecture:** Go API service + standalone SvelteKit UI (Bun). See [docs/architecture.md](docs/architecture.md).
+**Architecture:** **planner** (Go API) + **ners** (Python NER) + standalone SvelteKit **UI** (Bun). See [docs/architecture.md](docs/architecture.md) and [docs/glossary.md](docs/glossary.md).
 
 ## Development environment (Nix)
 
@@ -49,27 +49,30 @@ cursor . # opens the project in Cursor, maintaining the dev environment
 
 ## Repository layout
 
-- **`backend/cmd/anonymizer`** — Go HTTP API (`/health`, future `/api/...`). Does **not** serve the web UI.
+- **`backend/cmd/planner`** — Go HTTP API (**planner**: `/health`, `/api/...`). Does **not** serve the web UI.
+- **`ners/`** — Python NER microservice (Hugging Face, `/v1/anonymize`). See [ners/README.md](ners/README.md).
 - **`backend/internal/httpserver`** — API mux and optional CORS (`CORS_ALLOW_ORIGIN`).
 - **`ui/`** — SvelteKit app (Bun, `adapter-node`). See `ui/.env.example`.
 
 ### Local commands (host)
 
 ```bash
-# API on :8080
-cd backend && go run ./cmd/anonymizer
+# Planner on :8080
+cd backend && go run ./cmd/planner
 
 # UI on :5173 (in another terminal); proxies /health and /api to http://127.0.0.1:8080
 cd ui && bun install && bun run dev
 ```
 
-Open **http://127.0.0.1:5173**. For SSR calls to Go during dev, set `API_URL=http://127.0.0.1:8080` (see `ui/.env.example`).
+Open **http://127.0.0.1:5173**. For SSR calls to **planner** during dev, set `API_URL=http://127.0.0.1:8080` (see `ui/.env.example`).
 
 ```bash
 make ui-build   # SvelteKit → ui/build/
-make build-go   # Go binary → bin/anonymizer
+make build-go   # Go binary → bin/planner
 make build      # ui-build then build-go
 make test       # go test ./... in backend/
+make ners-check # ners: uv sync (dev extras) + pytest + pip-audit (needs uv; use flake shell on NixOS)
+# Full ners supply-chain workflows: [ners/README.md](ners/README.md)
 ```
 
 ```bash
@@ -87,25 +90,25 @@ Uses `.nvmrc` when present.
 
 ## Docker
 
-### Production-like (API + UI)
+### Production-like (planner + ners + UI)
 
-Two services: API on **8080**, UI on **3000**. The UI container uses `API_URL` to reach the API on the compose network and `PUBLIC_API_URL` for browser-side calls from the host.
+**planner** on **8080**, **ners** on **8000** (internal to Compose), UI on **3000**. The UI uses `API_URL` to reach **planner** and `PUBLIC_API_URL` for browser-side calls from the host.
 
 ```bash
 docker compose -f docker-compose.yaml up --build
-# API: http://localhost:8080/health
-# UI:  http://localhost:3000/
+# planner: http://localhost:8080/health
+# UI:      http://localhost:3000/
 ```
 
-### Dev (Go + SvelteKit in Compose)
+### Dev (planner + ners + SvelteKit in Compose)
 
-API on **8080**, Vite dev on **5173**. Open **http://localhost:5173**.
+**planner** on **8080**, **ners** on **8000**, Vite dev on **5173**. Open **http://localhost:5173**.
 
 ```bash
 docker compose -f docker-compose.dev.yaml up --build
 ```
 
-Compose sets `VITE_DEV_PROXY_TARGET` and `API_URL` to `http://api:8080`.
+Compose sets `VITE_DEV_PROXY_TARGET` and `API_URL` to `http://planner:8080`.
 
 ### Transport note
 
@@ -115,4 +118,4 @@ talk over the compose network using **TCP** and service DNS names (see
 
 ## CI
 
-GitHub Actions runs `bun run check` in `ui/`, `go test ./...` in `backend/`, Docker builds for API and UI images, compose config validation, and smoke tests (API `/health`, UI home page).
+GitHub Actions runs `bun run check` in `ui/`, `go test ./...` in `backend/`, `pip-audit` on `ners/requirements.txt`, Docker builds for **planner**, **ners**, and UI images, compose config validation, and smoke tests (planner `/health`, UI home page).

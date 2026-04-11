@@ -1,0 +1,55 @@
+# Local dev: planner on :8080, ners on :8000, Vite on :5173. UI proxies /health and /api to planner.
+#
+# Open http://localhost:5173 after `docker compose -f docker-compose.dev.yaml up --build`.
+services:
+  ners:
+    image: python:3.12-slim-bookworm
+    working_dir: /app
+    volumes:
+      - ./ners:/app
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      PYTHONPATH: /app/src
+    command:
+      [
+        "sh",
+        "-c",
+        "pip install --no-cache-dir -q -r requirements.txt && uvicorn ners.infrastructure.http_app:app --host 0.0.0.0 --port 8000",
+      ]
+
+  planner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    working_dir: /app/backend
+    volumes:
+      - .:/app
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      NERS_BASE_URL: http://ners:8000
+    command: ["go", "run", "./cmd/planner"]
+    depends_on:
+      - ners
+
+  ui:
+    image: oven/bun:1.2
+    working_dir: /app
+    volumes:
+      - ./ui:/app
+      - ui_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_DEV_PROXY_TARGET: http://planner:8080
+      API_URL: http://planner:8080
+    command: ["sh", "-c", "bun install && bun run dev -- --host 0.0.0.0 --port 5173"]
+    depends_on:
+      - planner
+
+volumes:
+  ui_node_modules:

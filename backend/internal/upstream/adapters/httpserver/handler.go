@@ -208,6 +208,7 @@ func isValidationErr(err error) bool {
 	return errors.Is(err, domain.ErrInvalidProvider) ||
 		errors.Is(err, domain.ErrInvalidBaseURL) ||
 		errors.Is(err, domain.ErrMissingBaseURL) ||
+		errors.Is(err, domain.ErrMissingModel) ||
 		errors.Is(err, domain.ErrInvalidTimeout)
 }
 

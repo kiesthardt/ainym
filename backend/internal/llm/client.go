@@ -27,12 +27,12 @@ func (c *Client) http() *http.Client {
 
 // Complete calls the configured provider and returns assistant text plus JSON bodies for auditing.
 func (c *Client) Complete(ctx context.Context, stage domain.StageConfig, system string, messages []ChatMessage) (assistant string, requestJSON []byte, responseJSON []byte, err error) {
-	conn := stage.Conn
-	conn.Normalize()
-	if err := conn.Validate(); err != nil {
-		return "", nil, nil, fmt.Errorf("connection: %w", err)
+	stage.Normalize()
+	if err := stage.Validate(); err != nil {
+		return "", nil, nil, fmt.Errorf("stage: %w", err)
 	}
 
+	conn := stage.Conn
 	model := stage.ResolvedModel()
 
 	switch conn.Provider {
@@ -45,6 +45,9 @@ func (c *Client) Complete(ctx context.Context, stage domain.StageConfig, system 
 
 	case domain.ProviderAnthropic:
 		return completeAnthropic(ctx, c.http(), conn, model, system, messages)
+
+	case domain.ProviderNers:
+		return completeNERS(ctx, c.http(), conn, model, system, messages)
 
 	default:
 		return "", nil, nil, fmt.Errorf("unsupported provider %q", conn.Provider)

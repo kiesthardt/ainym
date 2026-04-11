@@ -42,6 +42,11 @@
 	const btnSecondary =
 		'rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
 
+	const showApiKey = $derived(provider !== 'ners' && provider !== 'passthrough');
+	const modelPlaceholder = $derived(
+		provider === 'ners' ? 'Hugging Face model id (required)' : 'Empty = provider default'
+	);
+
 	async function load() {
 		loadError = '';
 		try {
@@ -132,7 +137,7 @@
 				id={`${idPrefix}model`}
 				type="text"
 				class={inputClass}
-				placeholder="Empty = provider default"
+				placeholder={modelPlaceholder}
 				bind:value={model}
 			/>
 		</div>
@@ -153,26 +158,28 @@
 			></textarea>
 		</div>
 
-		<div
-			class="space-y-2 rounded border border-slate-100 bg-white p-3 dark:border-slate-700 dark:bg-slate-950/50"
-		>
-			<label class="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
-				<input type="checkbox" bind:checked={updateApiKey} />
-				Update API key
-			</label>
-			<input
-				type="password"
-				autocomplete="off"
-				class="{inputClass} font-mono"
-				placeholder={apiKeySet ? 'New key, or leave blank to clear' : 'Optional'}
-				bind:value={apiKeyValue}
-			/>
-			{#if apiKeySet}
-				<p class="text-xs text-slate-600 dark:text-slate-400">
-					Check “Update API key” to replace or clear the stored key.
-				</p>
-			{/if}
-		</div>
+		{#if showApiKey}
+			<div
+				class="space-y-2 rounded border border-slate-100 bg-white p-3 dark:border-slate-700 dark:bg-slate-950/50"
+			>
+				<label class="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
+					<input type="checkbox" bind:checked={updateApiKey} />
+					Update API key
+				</label>
+				<input
+					type="password"
+					autocomplete="off"
+					class="{inputClass} font-mono"
+					placeholder={apiKeySet ? 'New key, or leave blank to clear' : 'Optional'}
+					bind:value={apiKeyValue}
+				/>
+				{#if apiKeySet}
+					<p class="text-xs text-slate-600 dark:text-slate-400">
+						Check “Update API key” to replace or clear the stored key.
+					</p>
+				{/if}
+			</div>
+		{/if}
 
 		{#if saveError}
 			<p class="text-sm text-red-600 dark:text-red-400">{saveError}</p>

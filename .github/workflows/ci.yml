@@ -29,8 +29,16 @@ jobs:
         working-directory: backend
         run: go test ./...
 
-      - name: Docker build API image
-        run: docker build -t ainym:ci-api --target runtime .
+      - name: pip-audit ners requirements
+        run: |
+          python3 -m pip install --upgrade pip pip-audit
+          pip-audit -r ners/requirements.txt
+
+      - name: Docker build planner image
+        run: docker build -t ainym:ci-planner --target runtime .
+
+      - name: Docker build ners image
+        run: docker build -t ainym:ci-ners -f ners/Dockerfile .
 
       - name: Docker build UI image
         run: docker build -t ainym:ci-ui --target ui-runtime .
@@ -41,10 +49,10 @@ jobs:
       - name: Compose config (dev)
         run: docker compose -f docker-compose.dev.yaml config -q
 
-      - name: Smoke test API image
+      - name: Smoke test planner image
         run: |
           set -e
-          cid=$(docker run -d -p 18080:8080 ainym:ci-api)
+          cid=$(docker run -d -p 18080:8080 ainym:ci-planner)
           cleanup() { docker stop "$cid" >/dev/null 2>&1 || true; }
           trap cleanup EXIT
           for i in $(seq 1 30); do
@@ -57,23 +65,23 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:18080/")
           test "$code" = "404"
 
-      - name: Smoke test UI + API on Docker network
+      - name: Smoke test UI + planner on Docker network
         run: |
           set -e
           net=ainym-ci-$$
           docker network create "$net"
           cleanup() {
-            docker rm -f ainym-ci-api ainym-ci-ui >/dev/null 2>&1 || true
+            docker rm -f ainym-ci-planner ainym-ci-ui >/dev/null 2>&1 || true
             docker network rm "$net" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
-          docker run -d --name ainym-ci-api --network "$net" -p 28080:8080 \
+          docker run -d --name ainym-ci-planner --network "$net" -p 28080:8080 \
             -e PORT=8080 \
             -e CORS_ALLOW_ORIGIN=http://localhost:23000 \
-            ainym:ci-api
+            ainym:ci-planner
           docker run -d --name ainym-ci-ui --network "$net" -p 23000:3000 \
             -e PORT=3000 \
-            -e API_URL=http://ainym-ci-api:8080 \
+            -e API_URL=http://ainym-ci-planner:8080 \
             -e PUBLIC_API_URL=http://127.0.0.1:28080 \
             ainym:ci-ui
           for i in $(seq 1 60); do

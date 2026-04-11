@@ -1,6 +1,6 @@
 import type { ProviderKind, StagePutBody } from './types';
 
-const providers: ProviderKind[] = ['openai', 'openai_compatible', 'anthropic', 'passthrough'];
+const providers: ProviderKind[] = ['openai', 'openai_compatible', 'anthropic', 'passthrough', 'ners'];
 
 export function normalizePutBody(body: StagePutBody): StagePutBody {
 	return {
@@ -18,8 +18,16 @@ export function validatePutBody(body: StagePutBody): string | null {
 	if (!providers.includes(body.provider)) {
 		return 'Invalid provider.';
 	}
-	if (body.provider === 'openai_compatible' && body.baseUrl.trim() === '') {
-		return 'Base URL is required for OpenAI-compatible providers.';
+	if (
+		(body.provider === 'openai_compatible' || body.provider === 'ners') &&
+		body.baseUrl.trim() === ''
+	) {
+		return body.provider === 'ners'
+			? 'Base URL is required for NERS (service root, e.g. http://ners:8000).'
+			: 'Base URL is required for OpenAI-compatible providers.';
+	}
+	if (body.provider === 'ners' && (body.model?.trim() ?? '') === '') {
+		return 'Model is required for NERS (Hugging Face model id).';
 	}
 	if (body.baseUrl.trim() !== '') {
 		try {

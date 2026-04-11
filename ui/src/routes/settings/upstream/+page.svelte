@@ -20,6 +20,11 @@
 	const inputClass =
 		'w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
 
+	const showApiKey = $derived(provider !== 'ners' && provider !== 'passthrough');
+	const modelPlaceholder = $derived(
+		provider === 'ners' ? 'Hugging Face model id (required)' : 'Leave empty for provider default (e.g. gpt-4o-mini, Claude 3.5 Sonnet)'
+	);
+
 	$effect(() => {
 		if (data.upstream) {
 			provider = data.upstream.provider;
@@ -39,8 +44,8 @@
 	</p>
 	<Heading>Upstream LLM</Heading>
 	<p class="text-slate-600 dark:text-slate-400">
-		Configure how the Go API reaches your external LLM (OpenAI, Anthropic, OpenAI-compatible base URL, or
-		passthrough for testing).
+		Configure how the Go API reaches the external stage: OpenAI, Anthropic, OpenAI-compatible URL,
+		NERS anonymization service, or passthrough for testing.
 	</p>
 
 	{#if data.loadError}
@@ -76,7 +81,7 @@
 					name="model"
 					type="text"
 					class={inputClass}
-					placeholder="Leave empty for provider default (e.g. gpt-4o-mini, Claude 3.5 Sonnet)"
+					placeholder={modelPlaceholder}
 					bind:value={model}
 				/>
 			</div>
@@ -95,7 +100,9 @@
 				></textarea>
 			</div>
 
-			<ApiKeyFieldset apiKeySet={data.upstream.apiKeySet} />
+			{#if showApiKey}
+				<ApiKeyFieldset apiKeySet={data.upstream.apiKeySet} />
+			{/if}
 
 			{#if form && 'error' in form && form.error}
 				<p class="text-sm text-red-600 dark:text-red-400">{form.error}</p>
