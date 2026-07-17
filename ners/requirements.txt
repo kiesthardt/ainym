@@ -151,7 +151,7 @@ sympy==1.14.0
     # via torch
 tokenizers==0.22.2
     # via transformers
-torch==2.11.0
+torch==2.13.0
     # via ners
 tqdm==4.67.3
     # via
