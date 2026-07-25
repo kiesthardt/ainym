@@ -17,7 +17,7 @@ dependencies = [
 ners-serve = "ners.infrastructure.asgi:main"
 
 [build-system]
-requires = ["setuptools>=75.0.0", "wheel"]
+requires = ["setuptools>=83.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

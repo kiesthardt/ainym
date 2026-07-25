@@ -139,7 +139,7 @@ rich==14.3.4
     # via typer
 safetensors==0.7.0
     # via transformers
-setuptools==81.0.0
+setuptools==83.0.0
     # via torch
 shellingham==1.5.4
     # via typer
